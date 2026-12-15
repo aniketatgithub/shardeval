@@ -29,6 +29,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--max-drop", type=float, default=None,
                    help="CI gate: exit 2 if relative FULL->SHARDED drop exceeds this")
     p.add_argument("--json", action="store_true", help="emit JSON report")
+    p.add_argument("--junit", metavar="PATH",
+                   help="write a JUnit XML report to PATH for CI")
     args = p.parse_args(argv)
 
     if args.demo:
@@ -42,6 +44,17 @@ def main(argv: list[str] | None = None) -> int:
         sharder = LLMSharder(model) if args.llm_shard else RuleSharder()
 
     report = run_eval(tasks, model, sharder)
+    if args.junit:
+        # Write before the gate check so a failing gate still
+        # leaves a report for CI to publish.
+        junit_path = Path(args.junit)
+        try:
+            junit_path.parent.mkdir(parents=True, exist_ok=True)
+            junit_path.write_text(report.to_junit_xml() + "\n")
+        except OSError as exc:
+            print(f"could not write JUnit report to {junit_path}: {exc}",
+                  file=sys.stderr)
+            return 1
     if args.json:
         print(json.dumps(report.to_dict(), indent=2))
     else:

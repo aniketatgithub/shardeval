@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import re
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Protocol, Sequence
@@ -185,6 +186,88 @@ class Report:
             "n_tasks": len({r.task_id for r in self.results}),
             "results": [vars(r) for r in self.results],
         }
+
+    def to_junit_xml(self) -> str:
+        """JUnit XML for CI: one testcase per task.
+
+        A testcase fails only when the SHARDED run fails a task the
+        FULL run passed -- the multi-turn drop this tool measures.
+        A task both conditions fail is not a drop, so it does not
+        fail here; its per-condition outcome is still recorded in
+        the testcase's system-out.
+        """
+        task_ids = list(dict.fromkeys(r.task_id for r in self.results))
+        by_task = {
+            task_id: {
+                r.condition: r for r in self.results if r.task_id == task_id
+            }
+            for task_id in task_ids
+        }
+        failures = sum(
+            1
+            for rows in by_task.values()
+            if rows.get("FULL") is not None
+            and rows["FULL"].passed
+            and rows.get("SHARDED") is not None
+            and not rows["SHARDED"].passed
+        )
+        suites = ET.Element(
+            "testsuites",
+            {
+                "tests": str(len(task_ids)),
+                "failures": str(failures),
+                "errors": "0",
+            },
+        )
+        suite = ET.SubElement(
+            suites,
+            "testsuite",
+            {
+                "name": (
+                    f"shardeval relative drop {self.drop:.0%} "
+                    f"(FULL {self.rate('FULL'):.0%} -> "
+                    f"SHARDED {self.rate('SHARDED'):.0%})"
+                ),
+                "tests": str(len(task_ids)),
+                "failures": str(failures),
+                "errors": "0",
+                "skipped": "0",
+            },
+        )
+        for task_id in task_ids:
+            rows = by_task[task_id]
+            case = ET.SubElement(
+                suite,
+                "testcase",
+                {"classname": "shardeval", "name": task_id},
+            )
+            full, sharded = rows.get("FULL"), rows.get("SHARDED")
+            if (
+                full is not None
+                and full.passed
+                and sharded is not None
+                and not sharded.passed
+            ):
+                failure = ET.SubElement(
+                    case,
+                    "failure",
+                    {
+                        "message": "SHARDED failed a task FULL passed",
+                        "type": "ShardDrop",
+                    },
+                )
+                failure.text = (
+                    f"Task {task_id!r} passed FULL but failed SHARDED "
+                    f"({sharded.turns} turns, premature commit: "
+                    f"{sharded.premature_commit})."
+                )
+            outcomes = ", ".join(
+                f"{condition}={'pass' if row.passed else 'fail'}"
+                for condition, row in rows.items()
+            )
+            ET.SubElement(case, "system-out").text = outcomes
+        ET.indent(suites)
+        return ET.tostring(suites, encoding="unicode", xml_declaration=True)
 
     def to_markdown(self) -> str:
         d = self.to_dict()

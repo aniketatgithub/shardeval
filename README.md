@@ -67,6 +67,16 @@ Fail the build when multi-turn degradation regresses:
 shardeval tasks.jsonl --model "$MODEL" --max-drop 0.15   # exit 2 if exceeded
 ```
 
+Add `--junit PATH` to also write a JUnit XML report for CI systems
+that publish test results. There is one testcase per task, and a
+testcase fails when the SHARDED run fails a task the FULL run passed;
+the testsuite name carries the relative-drop summary. The file is
+written even when the `--max-drop` gate fails:
+
+```bash
+shardeval tasks.jsonl --model "$MODEL" --max-drop 0.15 --junit reports/junit.xml
+```
+
 ## Library use
 
 ```python
