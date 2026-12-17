@@ -46,11 +46,12 @@ def check_tasks(tasks, sharder, as_json: bool = False) -> int:
     """Pre-flight: shard every task, report id/scorer/shard count.
 
     No model is called in rule mode, so a task file can be sanity-
-    checked in CI before any API spend. Exit 2 if no tasks loaded
-    or any task shards to zero non-empty steps.
+    checked in CI before any API spend. Exit 2 if no tasks loaded,
+    any task shards to zero non-empty steps, or any prompt/answer is blank.
     """
     rows = []
     empty = []
+    blank_fields = []
     for task in tasks:
         shards = [s for s in sharder.shard(task) if str(s).strip()]
         rows.append(
@@ -58,11 +59,21 @@ def check_tasks(tasks, sharder, as_json: bool = False) -> int:
         )
         if not shards:
             empty.append(task.id)
-    ok = bool(rows) and not empty
+        for field_name in ("prompt", "answer"):
+            if not str(getattr(task, field_name)).strip():
+                blank_fields.append((task.id, field_name))
+    ok = bool(rows) and not empty and not blank_fields
     if as_json:
         print(json.dumps(
-            {"ok": ok, "tasks": rows, "total": len(rows),
-             "zero_shard_tasks": empty},
+            {
+                "ok": ok,
+                "tasks": rows,
+                "total": len(rows),
+                "zero_shard_tasks": empty,
+                "empty_field_tasks": [
+                    {"id": tid, "field": f} for tid, f in blank_fields
+                ],
+            },
             indent=2,
         ))
     else:
@@ -73,6 +84,9 @@ def check_tasks(tasks, sharder, as_json: bool = False) -> int:
             print("check failed: no tasks loaded", file=sys.stderr)
         for task_id in empty:
             print(f"check failed: task {task_id!r} shards to zero steps",
+                  file=sys.stderr)
+        for task_id, field_name in blank_fields:
+            print(f"check failed: task {task_id!r} has empty {field_name}",
                   file=sys.stderr)
     return 0 if ok else 2
 

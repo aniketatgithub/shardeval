@@ -561,6 +561,62 @@ class CheckFlagTests(unittest.TestCase):
         self.assertIn("zero steps", err)
         self.assertIn("total: 2 tasks", out)
 
+    def test_check_rejects_empty_shards_prompt_and_answer(self):
+        cases = [
+            (
+                "empty_shards",
+                {"id": "t_shards", "prompt": "p", "answer": "x", "shards": []},
+                "zero steps",
+            ),
+            (
+                "empty_prompt",
+                {"id": "t_prompt", "prompt": "", "answer": "x", "shards": ["s"]},
+                "prompt",
+            ),
+            (
+                "whitespace_prompt",
+                {"id": "t_wprompt", "prompt": "   \t", "answer": "x", "shards": ["s"]},
+                "prompt",
+            ),
+            (
+                "empty_answer",
+                {"id": "t_answer", "prompt": "p", "answer": "", "shards": ["s"]},
+                "answer",
+            ),
+            (
+                "whitespace_answer",
+                {"id": "t_wanswer", "prompt": "p", "answer": "  \n", "shards": ["s"]},
+                "answer",
+            ),
+        ]
+        for label, row, expected in cases:
+            with self.subTest(label=label):
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = Path(tmp) / "t.jsonl"
+                    path.write_text(json.dumps(row) + "\n")
+                    code, _out, err = run_cli(["--check", str(path)])
+                    json_code, json_out, _ = run_cli(["--check", "--json", str(path)])
+                self.assertEqual(code, 2)
+                self.assertEqual(json_code, 2)
+                self.assertIn(row["id"], err)
+                self.assertIn(expected, err)
+                self.assertFalse(json.loads(json_out)["ok"])
+
+        # Controls: bundled sample tasks, single-shard task, and duplicate-id skipping.
+        sample = Path(__file__).resolve().parent.parent / "shardeval" / "sample_tasks.jsonl"
+        code, _out, _err = run_cli(["--check", str(sample)])
+        self.assertEqual(code, 0)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ok.jsonl"
+            path.write_text(
+                '{"id": "one", "prompt": "Question?", "answer": "42", "shards": ["Question?"]}\n'
+                '{"id": "one", "prompt": "Duplicate?", "answer": "99", "shards": ["Duplicate?"]}\n'
+            )
+            code, out, err = run_cli(["--check", str(path)])
+        self.assertEqual(code, 0)
+        self.assertIn("one\tcontains\t1 shards", out)
+        self.assertIn("duplicate id 'one', row skipped", err)
+
 
 if __name__ == "__main__":
     unittest.main()

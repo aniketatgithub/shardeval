@@ -51,6 +51,7 @@ class Task:
     answer: str
     shards: tuple = ()  # pre-sharded reveal steps; empty = auto-shard
     scorer: str = "contains"  # one of SCORERS
+    shards_specified: bool = field(default=False, repr=False, compare=False)
 
     def __post_init__(self):
         if self.scorer in REGEX_SCORERS:
@@ -104,12 +105,20 @@ class Task:
                     "scalar fragments"
                 )
             answer = " | ".join(str(f).strip() for f in answer)
+        raw_shards = d.get("shards")
+        shards_specified = "shards" in d and raw_shards is not None
+        if shards_specified and (
+            isinstance(raw_shards, str)
+            or not isinstance(raw_shards, (list, tuple))
+        ):
+            raise ValueError(f"task {d.get('id')!r}: shards must be a list")
         return cls(
             id=str(d["id"]),
             prompt=str(d["prompt"]),
             answer=str(answer),
-            shards=tuple(d.get("shards") or ()),
+            shards=tuple(raw_shards) if shards_specified else (),
             scorer=scorer,
+            shards_specified=shards_specified,
         )
 
 
@@ -175,7 +184,9 @@ class RuleSharder:
     max_shards: int = 6
 
     def shard(self, task: Task) -> list[str]:
-        return list(task.shards) or rule_shard(task.prompt, self.max_shards)
+        if task.shards or task.shards_specified:
+            return list(task.shards)
+        return rule_shard(task.prompt, self.max_shards)
 
 
 SHARD_PROMPT = """Split the fully-specified task below into reveal steps for a \
@@ -195,7 +206,7 @@ class LLMSharder:
     max_shards: int = 8
 
     def shard(self, task: Task) -> list[str]:
-        if task.shards:
+        if task.shards or task.shards_specified:
             return list(task.shards)
         raw = self.model(
             [{"role": "user", "content": SHARD_PROMPT.format(prompt=task.prompt)}]

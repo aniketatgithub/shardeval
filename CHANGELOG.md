@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+- `--check` now rejects tasks with an explicit empty `shards` list
+  (`[]`) or an empty/whitespace-only `prompt` or `answer`, naming the
+  task ID and failing field with exit 2 (in both text and `--json`
+  output). Valid single-shard tasks, the bundled sample tasks, and
+  duplicate-id skipping are unchanged. Closes #42.
+
 ## 0.16.6 (2026-12-17)
 - `--check` combined with `--demo` (with or without a tasks file)
   now fails fast with exit 2 naming `--demo`, with nothing on stdout,
