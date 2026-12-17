@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.8 (2026-12-17)
+- Task loading now rejects non-string `shards` entries (number,
+  boolean, null, nested list), naming the task ID and entry index
+  with exit 1 and nothing on stdout, instead of silently
+  stringifying them downstream. String shards, absent `shards`
+  (auto-shard), and the empty-list/blank rejections are unchanged.
+  Closes #44.
+
 ## 0.16.7 (2026-12-17)
 - `--check` now rejects tasks with an explicit empty `shards` list
   (`[]`) or an empty/whitespace-only `prompt` or `answer`, naming the

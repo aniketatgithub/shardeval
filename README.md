@@ -43,6 +43,7 @@ not measured from a real model — the output says so.
 ## Run your own evals
 
 Tasks are JSONL — `id`, `prompt`, `answer`, optional pre-made `shards`
+(a list of strings; non-string entries are rejected at load)
 and `scorer` (`contains` default, `exact`, `contains-all` for
 multi-fact answers, `contains-any` when any of several phrasings
 passes — for both, `answer` is a list or a `|`-separated string and

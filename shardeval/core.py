@@ -112,6 +112,13 @@ class Task:
             or not isinstance(raw_shards, (list, tuple))
         ):
             raise ValueError(f"task {d.get('id')!r}: shards must be a list")
+        if shards_specified:
+            for index, shard in enumerate(raw_shards):
+                if not isinstance(shard, str):
+                    raise ValueError(
+                        f"task {d.get('id')!r}: shards[{index}] must be a "
+                        f"string, got {shard!r}"
+                    )
         return cls(
             id=str(d["id"]),
             prompt=str(d["prompt"]),

@@ -617,6 +617,37 @@ class CheckFlagTests(unittest.TestCase):
         self.assertIn("one\tcontains\t1 shards", out)
         self.assertIn("duplicate id 'one', row skipped", err)
 
+    def test_check_rejects_non_string_shards_entries(self):
+        for label, entry in [
+            ("number", 123),
+            ("boolean", True),
+            ("null", None),
+            ("nested_list", ["nested"]),
+        ]:
+            with self.subTest(label=label):
+                row = {"id": "t_bad", "prompt": "p", "answer": "x",
+                       "shards": ["fine", entry]}
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = Path(tmp) / "t.jsonl"
+                    path.write_text(json.dumps(row) + "\n")
+                    code, out, err = run_cli(["--check", str(path)])
+                self.assertEqual(code, 1)
+                self.assertEqual(out, "")
+                self.assertIn("t_bad", err)
+                self.assertIn("shards[1] must be a string", err)
+
+        # Controls: string shards and absent shards (auto-shard) load.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ok.jsonl"
+            path.write_text(
+                '{"id": "one", "prompt": "Question?", "answer": "42", '
+                '"shards": ["Question?"]}\n'
+                '{"id": "two", "prompt": "Other?", "answer": "7"}\n'
+            )
+            code, out, _err = run_cli(["--check", str(path)])
+        self.assertEqual(code, 0)
+        self.assertIn("total: 2 tasks", out)
+
 
 if __name__ == "__main__":
     unittest.main()
