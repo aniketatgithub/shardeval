@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## 0.16.7 (2026-12-17)
 - `--check` now rejects tasks with an explicit empty `shards` list
   (`[]`) or an empty/whitespace-only `prompt` or `answer`, naming the
   task ID and failing field with exit 2 (in both text and `--json`

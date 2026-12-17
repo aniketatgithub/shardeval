@@ -2,5 +2,5 @@
 
 from .core import Report, RuleSharder, Task, load_tasks, run_eval
 
-__version__ = "0.16.6"
+__version__ = "0.16.7"
 __all__ = ["Report", "RuleSharder", "Task", "load_tasks", "run_eval"]
