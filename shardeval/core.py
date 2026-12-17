@@ -81,6 +81,13 @@ class Task:
 
     @classmethod
     def from_dict(cls, d: dict) -> "Task":
+        unknown = sorted(set(d) - {"id", "prompt", "answer", "shards", "scorer"})
+        if unknown:
+            raise ValueError(
+                f"task {d.get('id')!r}: unknown field(s) "
+                f"{', '.join(repr(u) for u in unknown)} "
+                "(known fields: id, prompt, answer, shards, scorer)"
+            )
         answer = d["answer"]
         if d.get("scorer") in REGEX_SCORERS and not isinstance(answer, str):
             raise ValueError(f"task {d.get('id')!r}: regex needs a string pattern")

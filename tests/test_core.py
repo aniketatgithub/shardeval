@@ -131,6 +131,20 @@ class TestScoring(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "code.*regex"):
                     load_tasks(path)
 
+    def test_unknown_task_field_rejected(self):
+        # A typo'd `shard` must not silently rule-shard the prompt.
+        with self.assertRaisesRegex(ValueError, "'a'.*'shard'"):
+            Task.from_dict({"id": "a", "prompt": "One. Two?",
+                            "answer": "4", "shard": ["One.", "Two?"]})
+        with self.assertRaisesRegex(ValueError, "'bogus'"):
+            Task.from_dict({"id": "a", "prompt": "p", "answer": "x",
+                            "bogus": 1})
+        # Controls: every known field together, list answer, explicit shards.
+        task = Task.from_dict({"id": "a", "prompt": "p",
+                               "answer": ["x", "y"], "shards": ["p"],
+                               "scorer": "contains-all"})
+        self.assertEqual(task.shards, ("p",))
+
     def test_unknown_scorer_rejected(self):
         with self.assertRaises(ValueError):
             Task("t", "p", "a", scorer="unknown")

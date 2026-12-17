@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.16.9 (2026-12-17)
+- Task loading now rejects unknown JSONL task fields, naming the
+  task ID and the unknown field(s) with exit 1 and nothing on
+  stdout, instead of silently ignoring them — a typo'd `shard`
+  previously rule-sharded the prompt and measured a different
+  conversation than the one written. Tasks with only the known
+  fields (`id`, `prompt`, `answer`, `shards`, `scorer`), list
+  answers, explicit shards, the bundled examples, and the
+  promptfoo/CSV import paths are unchanged. Closes #46.
+
 ## 0.16.8 (2026-12-17)
 - Task loading now rejects non-string `shards` entries (number,
   boolean, null, nested list), naming the task ID and entry index

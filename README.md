@@ -43,7 +43,9 @@ not measured from a real model — the output says so.
 ## Run your own evals
 
 Tasks are JSONL — `id`, `prompt`, `answer`, optional pre-made `shards`
-(a list of strings; non-string entries are rejected at load)
+(a list of strings; non-string entries are rejected at load;
+unknown fields are rejected too, so a typo'd `shard` cannot silently
+measure a different conversation)
 and `scorer` (`contains` default, `exact`, `contains-all` for
 multi-fact answers, `contains-any` when any of several phrasings
 passes — for both, `answer` is a list or a `|`-separated string and
