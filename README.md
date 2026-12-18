@@ -42,7 +42,9 @@ not measured from a real model — the output says so.
 
 ## Run your own evals
 
-Tasks are JSONL — `id`, `prompt`, `answer`, optional pre-made `shards`
+Tasks are JSONL — `id`, `prompt`, `answer` (all three required; a
+task missing any of them is rejected at load with the line and
+missing field named), optional pre-made `shards`
 (a list of strings; non-string entries are rejected at load;
 unknown fields are rejected too, so a typo'd `shard` cannot silently
 measure a different conversation)

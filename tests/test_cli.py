@@ -43,6 +43,34 @@ class JsonlTaskIdTests(unittest.TestCase):
                     self.assertIn("task id", err)
                     self.assertNotIn("Traceback", err)
 
+    def test_missing_required_field_is_clean_error(self):
+        complete = {"id": "a", "prompt": "2+2?", "answer": "4"}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tasks.jsonl"
+            for field_name in ("id", "prompt", "answer"):
+                row = {k: v for k, v in complete.items()
+                       if k != field_name}
+                with self.subTest(missing=field_name):
+                    path.write_text(json.dumps(row) + "\n",
+                                    encoding="utf-8")
+                    code, out, err = run_cli(["--check", str(path)])
+                    self.assertEqual(code, 1)
+                    self.assertEqual(out, "")
+                    self.assertIn("line 1", err)
+                    self.assertIn(f"'{field_name}'", err)
+                    if field_name != "id":
+                        self.assertIn("'a'", err)
+                    self.assertNotIn("Traceback", err)
+                    self.assertEqual(len(err.strip().splitlines()), 1)
+            # Controls: complete task, list answer, explicit shards.
+            path.write_text(json.dumps(
+                dict(complete, answer=["4"], shards=["2+2?"])
+            ) + "\n", encoding="utf-8")
+            code, out, err = run_cli(["--check", str(path)])
+            self.assertEqual(code, 0)
+            self.assertIn("total: 1 tasks", out)
+            self.assertEqual(err, "")
+
     def test_surrounding_whitespace_is_trimmed(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "tasks.jsonl"

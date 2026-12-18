@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.10 (2026-12-17)
+- Task loading now rejects a JSONL task missing `id`, `prompt`, or
+  `answer` with a clean one-line error naming the missing field(s)
+  and the line (and the task ID when present), exit 1 with nothing
+  on stdout, instead of crashing with a `KeyError` traceback.
+  Complete tasks, list answers, explicit shards, every scorer, the
+  bundled examples, `--demo`, and the promptfoo/CSV import paths are
+  unchanged. Closes #47.
+
 ## 0.16.9 (2026-12-17)
 - Task loading now rejects unknown JSONL task fields, naming the
   task ID and the unknown field(s) with exit 1 and nothing on

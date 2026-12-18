@@ -145,6 +145,37 @@ class TestScoring(unittest.TestCase):
                                "scorer": "contains-all"})
         self.assertEqual(task.shards, ("p",))
 
+    def test_missing_required_field_rejected(self):
+        complete = {"id": "a", "prompt": "2+2?", "answer": "4"}
+        for field_name in ("id", "prompt", "answer"):
+            row = {k: v for k, v in complete.items() if k != field_name}
+            with self.assertRaisesRegex(
+                ValueError, f"missing required field.*'{field_name}'"
+            ):
+                Task.from_dict(row)
+        # Several missing fields are all named, with the task id.
+        with self.assertRaisesRegex(
+            ValueError, "'a'.*'prompt'.*'answer'"
+        ):
+            Task.from_dict({"id": "a"})
+        # load_tasks adds the line number (second line here).
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tasks.jsonl"
+            path.write_text(
+                json.dumps(complete) + "\n"
+                + json.dumps({"id": "b", "answer": "4"}) + "\n"
+            )
+            with self.assertRaisesRegex(
+                ValueError, r"line 2: task 'b': missing required field.*'prompt'"
+            ):
+                load_tasks(path)
+            # Controls: complete task, list answer, explicit shards.
+            path.write_text(json.dumps(
+                dict(complete, answer=["4"], shards=["2+2?"])
+            ))
+            (task,) = load_tasks(path)
+            self.assertEqual(task.shards, ("2+2?",))
+
     def test_unknown_scorer_rejected(self):
         with self.assertRaises(ValueError):
             Task("t", "p", "a", scorer="unknown")

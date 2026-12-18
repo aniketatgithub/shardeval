@@ -81,6 +81,14 @@ class Task:
 
     @classmethod
     def from_dict(cls, d: dict) -> "Task":
+        missing = [f for f in ("id", "prompt", "answer") if f not in d]
+        if missing:
+            fields = ", ".join(repr(f) for f in missing)
+            who = f"task {d['id']!r}: " if "id" in d else ""
+            raise ValueError(
+                f"{who}missing required field(s) {fields} "
+                "(required fields: id, prompt, answer)"
+            )
         unknown = sorted(set(d) - {"id", "prompt", "answer", "shards", "scorer"})
         if unknown:
             raise ValueError(
@@ -148,6 +156,16 @@ def load_tasks(path: str | Path) -> list[Task]:
         if not line:
             continue
         data = json.loads(line)
+        if isinstance(data, dict):
+            missing = [f for f in ("id", "prompt", "answer") if f not in data]
+            if missing:
+                fields = ", ".join(repr(f) for f in missing)
+                who = f"task {data['id']!r}: " if "id" in data else ""
+                raise ValueError(
+                    f"{path}: line {number}: {who}missing required "
+                    f"field(s) {fields} "
+                    "(required fields: id, prompt, answer)"
+                )
         task_id = str(data["id"]).strip()
         if not task_id:
             raise InvalidTaskIdError(
