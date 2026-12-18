@@ -176,6 +176,36 @@ class TestScoring(unittest.TestCase):
             (task,) = load_tasks(path)
             self.assertEqual(task.shards, ("2+2?",))
 
+    def test_non_object_jsonl_line_rejected(self):
+        complete = {"id": "a", "prompt": "2+2?", "answer": "4"}
+        shapes = [
+            ([1, 2], "array"),
+            ("hello", "string"),
+            (42, "number"),
+            (True, "boolean"),
+            (None, "null"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tasks.jsonl"
+            for value, kind in shapes:
+                with self.subTest(kind=kind):
+                    # Second line, so the error must name line 2.
+                    path.write_text(
+                        json.dumps(complete) + "\n"
+                        + json.dumps(value) + "\n"
+                    )
+                    with self.assertRaisesRegex(
+                        ValueError,
+                        rf"line 2: task must be a JSON object, got {kind}",
+                    ):
+                        load_tasks(path)
+            # Controls: complete task, list answer, explicit shards.
+            path.write_text(json.dumps(
+                dict(complete, answer=["4"], shards=["2+2?"])
+            ))
+            (task,) = load_tasks(path)
+            self.assertEqual(task.shards, ("2+2?",))
+
     def test_unknown_scorer_rejected(self):
         with self.assertRaises(ValueError):
             Task("t", "p", "a", scorer="unknown")

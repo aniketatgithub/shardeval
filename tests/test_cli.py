@@ -71,6 +71,29 @@ class JsonlTaskIdTests(unittest.TestCase):
             self.assertIn("total: 1 tasks", out)
             self.assertEqual(err, "")
 
+    def test_non_object_jsonl_line_is_clean_error(self):
+        shapes = [
+            ([1, 2], "array"),
+            ("hello", "string"),
+            (42, "number"),
+            (True, "boolean"),
+            (None, "null"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tasks.jsonl"
+            for value, kind in shapes:
+                with self.subTest(kind=kind):
+                    path.write_text(json.dumps(value) + "\n",
+                                    encoding="utf-8")
+                    code, out, err = run_cli(["--check", str(path)])
+                    self.assertEqual(code, 1)
+                    self.assertEqual(out, "")
+                    self.assertIn("line 1", err)
+                    self.assertIn("JSON object", err)
+                    self.assertIn(kind, err)
+                    self.assertNotIn("Traceback", err)
+                    self.assertEqual(len(err.strip().splitlines()), 1)
+
     def test_surrounding_whitespace_is_trimmed(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "tasks.jsonl"

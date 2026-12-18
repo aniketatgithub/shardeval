@@ -156,16 +156,27 @@ def load_tasks(path: str | Path) -> list[Task]:
         if not line:
             continue
         data = json.loads(line)
-        if isinstance(data, dict):
-            missing = [f for f in ("id", "prompt", "answer") if f not in data]
-            if missing:
-                fields = ", ".join(repr(f) for f in missing)
-                who = f"task {data['id']!r}: " if "id" in data else ""
-                raise ValueError(
-                    f"{path}: line {number}: {who}missing required "
-                    f"field(s) {fields} "
-                    "(required fields: id, prompt, answer)"
-                )
+        if not isinstance(data, dict):
+            kind = (
+                "array" if isinstance(data, list)
+                else "string" if isinstance(data, str)
+                else "boolean" if isinstance(data, bool)
+                else "null" if data is None
+                else "number"
+            )
+            raise ValueError(
+                f"{path}: line {number}: task must be a JSON object, "
+                f"got {kind} {data!r}"
+            )
+        missing = [f for f in ("id", "prompt", "answer") if f not in data]
+        if missing:
+            fields = ", ".join(repr(f) for f in missing)
+            who = f"task {data['id']!r}: " if "id" in data else ""
+            raise ValueError(
+                f"{path}: line {number}: {who}missing required "
+                f"field(s) {fields} "
+                "(required fields: id, prompt, answer)"
+            )
         task_id = str(data["id"]).strip()
         if not task_id:
             raise InvalidTaskIdError(
