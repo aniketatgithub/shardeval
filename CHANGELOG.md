@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+- Task loading now rejects a JSONL line that is not a JSON object
+  (array, string, number, boolean, or null) with a clean one-line
+  error naming the line and what was found, exit 1 with nothing on
+  stdout, instead of crashing with a `TypeError` traceback.
+  Complete tasks, list answers, explicit shards, every scorer, the
+  bundled examples, `--demo`, and the promptfoo/CSV import paths are
+  unchanged. Closes #48.
+
 ## 0.16.10 (2026-12-17)
 - Task loading now rejects a JSONL task missing `id`, `prompt`, or
   `answer` with a clean one-line error naming the missing field(s)
